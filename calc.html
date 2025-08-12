@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calculatrice Moderne</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;600&display=swap');
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f5f5f7;
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+      Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+
+  .calculator {
+    background: white;
+    border-radius: 30px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    width: 320px;
+    padding: 30px 25px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .display {
+    background: #f0f0f5;
+    border-radius: 20px;
+    padding: 20px;
+    font-size: 2.5rem;
+    color: #1d1d1f;
+    text-align: right;
+    margin-bottom: 25px;
+    user-select: none;
+    min-height: 60px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    box-shadow: inset 0 4px 6px rgba(0,0,0,0.05);
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+
+  button {
+    background: #e5e5ea;
+    border: none;
+    border-radius: 15px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1d1d1f;
+    padding: 20px 0;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.08);
+    cursor: pointer;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+    user-select: none;
+  }
+
+  button:active {
+    background: #d1d1d6;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.2);
+  }
+
+  button.operator {
+    background: #ff9500;
+    color: white;
+    box-shadow: 0 5px 12px rgba(255, 149, 0, 0.6);
+  }
+
+  button.operator:active {
+    background: #cc7a00;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.3);
+  }
+
+  button.zero {
+    grid-column: span 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="calculator" role="application" aria-label="Calculatrice">
+  <div class="display" id="display" aria-live="polite" aria-atomic="true">0</div>
+  <div class="buttons">
+    <button aria-label="Effacer" id="clear">C</button>
+    <button aria-label="Plus-Moins" id="negate">±</button>
+    <button aria-label="Pourcentage" id="percent">%</button>
+    <button class="operator" aria-label="Division" data-op="/">÷</button>
+
+    <button aria-label="7" data-num="7">7</button>
+    <button aria-label="8" data-num="8">8</button>
+    <button aria-label="9" data-num="9">9</button>
+    <button class="operator" aria-label="Multiplication" data-op="*">×</button>
+
+    <button aria-label="4" data-num="4">4</button>
+    <button aria-label="5" data-num="5">5</button>
+    <button aria-label="6" data-num="6">6</button>
+    <button class="operator" aria-label="Soustraction" data-op="-">−</button>
+
+    <button aria-label="1" data-num="1">1</button>
+    <button aria-label="2" data-num="2">2</button>
+    <button aria-label="3" data-num="3">3</button>
+    <button class="operator" aria-label="Addition" data-op="+">+</button>
+
+    <button class="zero" aria-label="0" data-num="0">0</button>
+    <button aria-label="Virgule" id="decimal">,</button>
+    <button class="operator" aria-label="Égale" id="equals">=</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const display = document.getElementById('display');
+    const buttons = document.querySelectorAll('button');
+    let currentInput = '0';
+    let operator = null;
+    let operand1 = null;
+    let shouldReset = false;
+
+    function updateDisplay() {
+      display.textContent = currentInput;
+    }
+
+    function reset() {
+      currentInput = '0';
+      operator = null;
+      operand1 = null;
+      shouldReset = false;
+      updateDisplay();
+    }
+
+    function appendNumber(num) {
+      if (shouldReset) {
+        currentInput = num;
+        shouldReset = false;
+      } else {
+        if (currentInput === '0') {
+          currentInput = num;
+        } else {
+          currentInput += num;
+        }
+      }
+      updateDisplay();
+    }
+
+    function appendDecimal() {
+      if (shouldReset) {
+        currentInput = '0,';
+        shouldReset = false;
+        updateDisplay();
+        return;
+      }
+      if (!currentInput.includes(',')) {
+        currentInput += ',';
+        updateDisplay();
+      }
+    }
+
+    function negate() {
+      if (currentInput === '0') return;
+      if (currentInput.startsWith('-')) {
+        currentInput = currentInput.slice(1);
+      } else {
+        currentInput = '-' + currentInput;
+      }
+      updateDisplay();
+    }
+
+    function percent() {
+      let num = parseFloat(currentInput.replace(',', '.'));
+      num = num / 100;
+      currentInput = num.toString().replace('.', ',');
+      updateDisplay();
+    }
+
+    function compute() {
+      if (operator === null || operand1 === null) return;
+      let num1 = parseFloat(operand1.replace(',', '.'));
+      let num2 = parseFloat(currentInput.replace(',', '.'));
+      let result = 0;
+
+      switch(operator) {
+        case '+':
+          result = num1 + num2; break;
+        case '-':
+          result = num1 - num2; break;
+        case '*':
+          result = num1 * num2; break;
+        case '/':
+          if (num2 === 0) {
+            alert("Division par zéro impossible !");
+            reset();
+            return;
+          }
+          result = num1 / num2; break;
+      }
+      currentInput = result.toString().replace('.', ',');
+      operator = null;
+      operand1 = null;
+      shouldReset = true;
+      updateDisplay();
+    }
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.hasAttribute('data-num')) {
+          appendNumber(button.getAttribute('data-num'));
+        } else if (button.hasAttribute('data-op')) {
+          if (operator !== null) {
+            compute();
+          }
+          operator = button.getAttribute('data-op');
+          operand1 = currentInput;
+          shouldReset = true;
+        } else if (button.id === 'clear') {
+          reset();
+        } else if (button.id === 'decimal') {
+          appendDecimal();
+        } else if (button.id === 'negate') {
+          negate();
+        } else if (button.id === 'percent') {
+          percent();
+        } else if (button.id === 'equals') {
+          compute();
+        }
+      });
+    });
+
+    reset();
+  })();
+</script>
+
+</body>
+</html>
